@@ -31,6 +31,7 @@ export const Appbar = () => {
 
             setBalance(response.data.amount);
             localStorage.setItem("token", response.data.token);
+            window.dispatchEvent(new Event("worker-authenticated"));
         } catch (e) {
             console.error("Worker signin error:", e);
         }

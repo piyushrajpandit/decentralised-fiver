@@ -12,6 +12,9 @@ export const getNextTask = async (userId: number) => {
                 }
             }
         },
+        orderBy: {
+            id: "desc"
+        },
         select: {
             id: true,
             amount: true,

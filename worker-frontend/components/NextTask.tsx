@@ -20,19 +20,36 @@ export const NextTask = () => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+    const [authRequired, setAuthRequired] = useState(false);
 
-    function fetchNextTask() {
-        setLoading(true);
+    function fetchNextTask(silent = false) {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            setAuthRequired(true);
+            setCurrentTask(null);
+            setLoading(false);
+            return;
+        }
+
+        if (!silent) {
+            setLoading(true);
+        }
         axios.get(`${BACKEND_URL}/v1/worker/nextTask`, {
             headers: {
-                "Authorization": localStorage.getItem("token")
+                "Authorization": token
             }
         })
             .then(res => {
+                setAuthRequired(false);
                 setCurrentTask(res.data.task);
                 setLoading(false);
             })
             .catch(e => {
+                if (e?.response?.status === 403) {
+                    setAuthRequired(true);
+                } else {
+                    setAuthRequired(false);
+                }
                 setLoading(false);
                 setCurrentTask(null);
             });
@@ -40,6 +57,33 @@ export const NextTask = () => {
 
     useEffect(() => {
         fetchNextTask();
+
+        const handleAuth = () => fetchNextTask();
+        const handleFocus = () => {
+            fetchNextTask(true);
+        };
+        const handleVisibility = () => {
+            if (!document.hidden) {
+                fetchNextTask(true);
+            }
+        };
+
+        window.addEventListener("worker-authenticated", handleAuth);
+        window.addEventListener("focus", handleFocus);
+        document.addEventListener("visibilitychange", handleVisibility);
+
+        const interval = setInterval(() => {
+            if (!document.hidden) {
+                fetchNextTask(true);
+            }
+        }, 5000);
+
+        return () => {
+            window.removeEventListener("worker-authenticated", handleAuth);
+            window.removeEventListener("focus", handleFocus);
+            document.removeEventListener("visibilitychange", handleVisibility);
+            clearInterval(interval);
+        };
     }, []);
 
     if (loading) {
@@ -58,14 +102,16 @@ export const NextTask = () => {
             <div className="min-h-[65vh] flex items-center justify-center px-4">
                 <div className="max-w-md w-full text-center p-8 rounded-xl bg-[#111520] border border-slate-800">
                     <h2 className="text-lg font-semibold text-white mb-2">
-                        No tasks currently available
+                        {authRequired ? "Connect your wallet to view tasks" : "No tasks currently available"}
                     </h2>
                     <p className="text-xs text-slate-400 mb-6 leading-relaxed">
-                        There are no active submissions awaiting review right now. You can check back shortly or create a new test task.
+                        {authRequired
+                            ? "Please connect and sign in with your Solana wallet in the top right to start reviewing tasks."
+                            : "There are no active submissions awaiting review right now. New tasks appear here automatically."}
                     </p>
                     <div className="flex items-center justify-center gap-3">
                         <button
-                            onClick={fetchNextTask}
+                            onClick={() => fetchNextTask()}
                             className="px-4 py-2 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 transition"
                         >
                             Refresh
