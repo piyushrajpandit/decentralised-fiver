@@ -19,6 +19,23 @@ export const Appbar = () => {
         setMounted(true);
     }, []);
 
+    async function fetchBalance() {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        try {
+            const response = await axios.get(`${BACKEND_URL}/v1/worker/balance`, {
+                headers: {
+                    "Authorization": token
+                }
+            });
+            if (typeof response.data.pendingAmount === "number") {
+                setBalance(response.data.pendingAmount / 1_000_000);
+            }
+        } catch (e) {
+            console.error("Failed to fetch worker balance:", e);
+        }
+    }
+
     async function signAndSend() {
         if (!publicKey) return;
         try {
@@ -41,6 +58,17 @@ export const Appbar = () => {
         signAndSend();
     }, [publicKey]);
 
+    useEffect(() => {
+        fetchBalance();
+        const handleBalanceUpdate = () => fetchBalance();
+        window.addEventListener("worker-balance-updated", handleBalanceUpdate);
+        window.addEventListener("worker-authenticated", handleBalanceUpdate);
+        return () => {
+            window.removeEventListener("worker-balance-updated", handleBalanceUpdate);
+            window.removeEventListener("worker-authenticated", handleBalanceUpdate);
+        };
+    }, []);
+
     async function handlePayout() {
         setIsPayingOut(true);
         try {
@@ -49,6 +77,7 @@ export const Appbar = () => {
                     "Authorization": localStorage.getItem("token")
                 }
             });
+            await fetchBalance();
             alert("Payout initiated. Check your wallet balance shortly.");
         } catch (e: any) {
             console.error(e);

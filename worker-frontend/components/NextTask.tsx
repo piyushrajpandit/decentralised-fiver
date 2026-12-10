@@ -183,6 +183,7 @@ export const NextTask = () => {
                                     });
 
                                     const nextTask = response.data.nextTask;
+                                    window.dispatchEvent(new Event("worker-balance-updated"));
                                     if (nextTask) {
                                         setCurrentTask(nextTask);
                                     } else {

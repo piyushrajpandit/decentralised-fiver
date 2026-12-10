@@ -44,7 +44,7 @@ export const Upload = () => {
             router.push(`/task/${response.data.id}`);
         } catch (e: any) {
             console.error("Submission error:", e);
-            alert("Error creating task. Please ensure you are connected with Phantom wallet.");
+            alert(e?.response?.data?.message || "Error creating task. Please ensure you are connected with Phantom wallet.");
         } finally {
             setIsSubmitting(false);
         }

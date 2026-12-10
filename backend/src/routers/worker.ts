@@ -26,18 +26,30 @@ router.post("/payout", workerMiddleware, async (req, res) => {
         })
     }
 
+    if (!privateKey) {
+        return res.status(400).json({
+            message: "Payout wallet private key is not configured on the server."
+        });
+    }
+
+    let keypair: Keypair;
+    try {
+        keypair = Keypair.fromSecretKey(decode(privateKey));
+    } catch (e) {
+        return res.status(400).json({
+            message: "Invalid payout wallet private key on the server."
+        });
+    }
+
     const transaction = new Transaction().add(
         SystemProgram.transfer({
-            fromPubkey: new PublicKey("2KeovpYvrgpziaDsq8nbNMP4mc48VNBVXb5arbqrg9Cq"),
+            fromPubkey: keypair.publicKey,
             toPubkey: new PublicKey(worker.address),
             lamports: 1000_000_000 * worker.pending_amount / TOTAL_DECIMALS,
         })
     );
 
-
     console.log(worker.address);
-
-    const keypair = Keypair.fromSecretKey(decode(privateKey));
 
     // TODO: There's a double spending problem here
     // The user can request the withdrawal multiple times
@@ -51,7 +63,7 @@ router.post("/payout", workerMiddleware, async (req, res) => {
         );
     
      } catch(e) {
-        return res.json({
+        return res.status(500).json({
             message: "Transaction failed"
         })
      }
