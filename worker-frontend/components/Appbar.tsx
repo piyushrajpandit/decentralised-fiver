@@ -94,10 +94,10 @@ export const Appbar = () => {
                 <div className="flex items-center gap-6">
                     <Link href="/" className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-sm">
-                            W
+                            R
                         </div>
                         <span className="text-lg font-semibold tracking-tight text-white">
-                            turkify <span className="text-xs font-normal text-slate-400">worker</span>
+                            ragnor <span className="text-xs font-normal text-slate-400">worker</span>
                         </span>
                     </Link>
 
